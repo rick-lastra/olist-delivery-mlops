@@ -13,7 +13,9 @@ services:
       retries: 5
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.19.0
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
     env_file: .env
     ports:
       - "5000:5000"
@@ -24,8 +26,9 @@ services:
       mlflow server
       --host 0.0.0.0
       --port 5000
-      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-olist}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-olist_ml}
-      --default-artifact-root /mlartifacts
+      --serve-artifacts
+      --backend-store-uri postgresql+psycopg2://${POSTGRES_USER:-olist}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-olist_ml}
+      --artifacts-destination /mlartifacts
     volumes:
       - mlartifacts:/mlartifacts
 
