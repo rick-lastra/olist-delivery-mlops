@@ -24,3 +24,6 @@ mlartifacts/
 .ipynb_checkpoints/
 .vscode/
 .DS_Storeartifacts/
+
+backups/
+logs/

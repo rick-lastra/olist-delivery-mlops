@@ -1,0 +1,5 @@
+# Reentrenamiento semanal (domingos 03:00 AM)
+0 3 * * 0 cd /home/rick/olist-delivery-mlops && docker compose --profile train run --rm trainer >> logs/pipeline.log 2>&1
+
+# Respaldo diario de PostgreSQL (02:00 AM)
+0 2 * * * cd /home/rick/olist-delivery-mlops && bash scripts/backup_db.sh >> logs/backup.log 2>&1
