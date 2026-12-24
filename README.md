@@ -22,17 +22,17 @@
 - [1. Resumen Ejecutivo y Tabla de contenidos](#1-resumen-ejecutivo-y-tabla-de-contenidos)
 - [2. Guía Rápida (FAQ)](#2-guía-rápida-faq)
 - [3. Arquitectura](#3-arquitectura)
-- [4. Stack tecnológico](#4-stack-tecnológico)
-- [5. Estructura del Proyecto](#5-estructura-del-proyecto)
-- [6. Pipeline de datos y features](#6-pipeline-de-datos-y-features)
+- [4. Estructura del repositorio](#4-estructura-del-repositorio)
+- [5. Stack tecnológico](#5-stack-tecnológico)
+- [6. Pipeline de datos y features (sin leakage)](#6-pipeline-de-datos-y-features-sin-leakage)
 - [7. Análisis exploratorio y deriva temporal](#7-análisis-exploratorio-y-deriva-temporal)
 - [8. Resultados experimentales](#8-resultados-experimentales)
-- [9. Inicio rápido con Docker compose](#9-inicio-rápido-con-docker-compose)
-- [10. Ejecución local](#10-execución-local)
+- [9. Inicio rápido con Docker Compose](#9-inicio-rápido-con-docker-compose)
+- [10. Ejecución local paso a paso](#10-ejecución-local-paso-a-paso)
 - [11. Referencia de la API REST](#11-referencia-de-la-api-rest)
-- [12. Automatización Linux](#12-automatización-linux)
+- [12. Automatización Linux (scripts y cron)](#12-automatización-linux-scripts-y-cron)
 - [13. Calidad de código, pruebas y CI](#13-calidad-de-código-pruebas-y-ci)
-- [14. Decisiones técnicas y limitaciones](#14-decisiones-técnicas-y-limitaciones)
+- [14. Decisiones técnicas relevantes](#14-decisiones-técnicas-relevantes)
 - [15. Evidencias de Observabilidad](#15-evidencias-de-observabilidad)
 - [16. Contacto y créditos](#16-contacto-y-créditos)
 
@@ -82,7 +82,7 @@ flowchart TD
 
 ---
 
-## Estructura del repositorio
+## 4. Estructura del repositorio
 
 ```text
 olist-delivery-mlops/
@@ -144,7 +144,7 @@ olist-delivery-mlops/
 
 ---
 
-## Stack tecnológico
+## 5. Stack tecnológico
 
 | Capa | Herramientas |
 | --- | --- |
@@ -156,7 +156,7 @@ olist-delivery-mlops/
 
 ---
 
-## Pipeline de datos y features (sin leakage)
+## 6. Pipeline de datos y features (sin leakage)
 
 La extracción parte de la vista SQL `features.v_delivery_dataset`, construida sobre las **9 tablas** de Olist cargadas en PostgreSQL con `COPY`. El módulo `src/olist_ml/features/build_features.py` aplica una verificación estricta (`assert_no_leakage`) que falla si aparece cualquiera de las columnas post-compra prohibidas:
 
@@ -182,7 +182,7 @@ La extracción parte de la vista SQL `features.v_delivery_dataset`, construida s
 
 ---
 
-## Análisis exploratorio y deriva temporal
+## 7. Análisis exploratorio y deriva temporal
 
 El script `python scripts/eda_summary.py` evidenció una **deriva temporal marcada** en la tasa mensual de retrasos (`is_late`):
 
@@ -203,7 +203,7 @@ El script `python scripts/eda_summary.py` evidenció una **deriva temporal marca
 
 ---
 
-## Resultados experimentales
+## 8. Resultados experimentales
 
 ### 1. Clasificación base sin tuning (Fase 3)
 
@@ -268,10 +268,10 @@ En promedio, **LightGBM** supera al baseline estacional `naive_7d` en **-4.80 pu
 
 ---
 
-## Inicio rápido con Docker Compose
+## 9. Inicio rápido con Docker Compose
 
 ```bash
-git clone [https://github.com/rick-lastra/olist-delivery-mlops.git](https://github.com/rick-lastra/olist-delivery-mlops.git)
+git clone https://github.com/rick-lastra/olist-delivery-mlops.git
 cd olist-delivery-mlops
 cp .env.example .env
 
@@ -297,7 +297,7 @@ docker compose --profile train run --rm trainer
 
 ---
 
-## Ejecución local paso a paso
+## 10. Ejecución local paso a paso
 
 ```bash
 # 1. Crear entorno virtual e instalar dependencias en modo editable
@@ -325,7 +325,7 @@ python client/api_client.py
 
 ---
 
-## Referencia de la API REST
+## 11. Referencia de la API REST
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
@@ -378,7 +378,7 @@ curl -s "http://localhost:8000/v1/forecast?horizon=7" | python -m json.tool
 
 ---
 
-## Automatización Linux (scripts y cron)
+## 12. Automatización Linux (scripts y cron)
 
 - **`scripts/run_pipeline.sh`**: ejecuta secuencialmente `build_features` → `train` → `tune` → `register_mlflow`.
 - **`scripts/backup_db.sh`**: genera un respaldo comprimido `.sql.gz` de PostgreSQL en `backups/`.
@@ -393,7 +393,7 @@ curl -s "http://localhost:8000/v1/forecast?horizon=7" | python -m json.tool
 
 ---
 
-## Calidad de código, pruebas y CI
+## 13. Calidad de código, pruebas y CI
 
 ```bash
 make format    # ruff check --fix y ruff format
@@ -407,7 +407,7 @@ El workflow **`.github/workflows/ci.yml`** se ejecuta en cada `push` y `pull_req
 
 ---
 
-## Decisiones técnicas relevantes
+## 14. Decisiones técnicas relevantes
 
 1. **`psycopg2-binary` en MLflow vs `psycopg` v3 en la app:** MLflow 2.19 con `psycopg` v3 generó un error de cast en PostgreSQL (`operator does not exist: integer = character varying` en `experiments.experiment_id`). Se aisló el servidor MLflow en `Dockerfile.mlflow` con `psycopg2-binary>=2.9,<2.10` (`postgresql+psycopg2://`), manteniendo `psycopg` v3 en la aplicación.
 2. **`--serve-artifacts` en MLflow:** permite que el cliente en WSL y el contenedor `api` suban y descarguen artefactos por HTTP sin depender de rutas compartidas en el host.
@@ -432,30 +432,35 @@ La imagen `Dockerfile` es compatible con servicios de contenedores administrados
 - **GitHub Actions CI/CD:** Automatización de pruebas unitarias (`pytest`), análisis estático (`ruff`) y construcción de imágenes Docker (`docker-build`) en cada evento de `push` o `pull_request` a la rama `main`.
   
   *(Ejecución exitosa del pipeline de CI en GitHub Actions)*
-  ![GitHub Actions CI](../docs/capturas/CI_GitHub_Actions.png)
+  ![GitHub Actions CI](docs/capturas/CI_GitHub_Actions.png)
 
 - **MLflow Tracking & Registry:** Interfaz gráfica web disponible en `http://localhost:5000` para auditar parámetros, curvas PR-AUC / ROC-AUC, tiempos de entrenamiento y el alias `@production` del modelo de clasificación.
   
   *(Panel de experimentos y tracking en MLflow)*
-  ![MLflow Experiments](../docs/capturas/mlflow_experiments_list.png)
+  ![MLflow Experiments](docs/capturas/mlflow_experiments_list.png)
 
   *(Gestión de versiones y alias `@production` en el Registry)*
-  ![MLflow Model Registry](../docs/capturas/mlflow_model_registry.png)
+  ![MLflow Model Registry](docs/capturas/mlflow_model_registry.png)
 
 - **FastAPI OpenAPI / Swagger UI:** Documentación interactiva y validación automática de esquemas en `http://localhost:8000/docs` con redirección automática de códigos de error HTTP (`422`, `503`, `500`).
   
-  ![FastAPI Swagger Docs](../docs/capturas/fastapi_swagger_docs.png)
+  ![FastAPI Swagger Docs](docs/capturas/fastapi_swagger_docs.png)
+
+  *(Respuesta `200 OK` del endpoint `GET /v1/forecast?horizon=3` en Swagger UI)*
+  ![FastAPI Forecast Response](docs/capturas/api_forecast_response.png)
 
 - **Contenedores y Docker Compose:** Orquestación de servicios en ejecución (`postgres`, `mlflow`, `api`).
   
-  ![Docker Compose Status](../docs/capturas/docker_compose_status.png)
+  ![Docker Compose Status](docs/capturas/docker_compose_status.png)
 
 - **Logs Estructurados:** Trazabilidad en consola y archivos de log mediante el módulo centralizado de configuración de logging (`src/olist_ml/utils/logging_config.py`).
 
 ---
 
-## Contacto y Créditos
+## 16. Contacto y Créditos
 
 **Autor**: Ricardo Alejandro Lastra Dueñas
+
 **Caso de Uso**: Sistema predictivo de control logístico y estimación de demanda para e-commerce, orientado a la mitigación proactiva de retrasos en entregas y a la planificación operativa de inventario mediante modelos de Machine Learning en producción (MLOps). 
+
 **Fecha**: Diciembre 2026
