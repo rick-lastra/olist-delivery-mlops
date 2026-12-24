@@ -7,18 +7,20 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 
 from olist_ml.api.errors import ModelNotLoadedError, register_exception_handlers
 from olist_ml.api.schemas import (
     BatchPredictionRequest,
     BatchPredictionResponse,
     DeliveryFeaturesInput,
+    ForecastResponse,
     HealthResponse,
     ModelInfoResponse,
     PredictionResponse,
 )
 from olist_ml.features.build_features import FEATURE_COLS
+from olist_ml.models.forecast import predict_from_artifacts
 from olist_ml.models.register_mlflow import load_production_model
 from olist_ml.utils.config import get_settings
 from olist_ml.utils.logging_config import configure_logging
@@ -133,6 +135,17 @@ def create_app(
         preds = _predict_df(df)
         logger.info("Predicción batch generada para %d registros.", len(preds))
         return BatchPredictionResponse(count=len(preds), predictions=preds)
+
+    @app.get("/v1/forecast", response_model=ForecastResponse, tags=["forecast"])
+    def forecast(
+        horizon: int = Query(default=14, ge=1, le=30, description="Días a pronosticar"),
+    ) -> ForecastResponse:
+        try:
+            payload = predict_from_artifacts(horizon=horizon)
+        except FileNotFoundError as exc:
+            raise ModelNotLoadedError(str(exc)) from exc
+        logger.info("Forecast generado para los próximos %d días.", horizon)
+        return ForecastResponse(**payload)
 
     return app
 

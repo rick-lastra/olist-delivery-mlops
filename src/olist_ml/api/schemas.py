@@ -66,3 +66,21 @@ class ModelInfoResponse(BaseModel):
     threshold: float
     feature_count: int
     features: list[str]
+
+
+class ForecastDayItem(BaseModel):
+    """Predicción diaria de volumen de pedidos."""
+
+    date: str
+    predicted_orders: float
+
+
+class ForecastResponse(BaseModel):
+    """Respuesta del endpoint de forecasting diario."""
+
+    model_name: str
+    last_observed_date: str
+    horizon_days: int
+    backtest_mae: float
+    backtest_smape: float
+    forecast: list[ForecastDayItem]
