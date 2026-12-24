@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: .env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-olist} -d ${POSTGRES_DB:-olist_ml}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    env_file: .env
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-olist}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-olist_ml}
+      --default-artifact-root /mlartifacts
+    volumes:
+      - mlartifacts:/mlartifacts
+
+volumes:
+  pgdata:
+  mlartifacts:

@@ -1,0 +1,26 @@
+# Entorno y secretos
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Datos crudos y artefactos de modelos
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+mlruns/
+mlartifacts/
+*.pkl
+*.joblib
+*.onnx
+*.pt
+
+# Notebooks / IDE / SO
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
