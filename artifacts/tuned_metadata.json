@@ -1,0 +1,49 @@
+{
+  "best_model": "lightgbm_tuned",
+  "best_params": {
+    "n_estimators": 600,
+    "learning_rate": 0.028463916808402774,
+    "max_depth": 3,
+    "num_leaves": 30,
+    "min_child_samples": 149,
+    "subsample": 0.8070741220707435,
+    "colsample_bytree": 0.8892334285949389,
+    "reg_alpha": 2.4011753436401864,
+    "reg_lambda": 13.117709720721262
+  },
+  "threshold": 0.572,
+  "n_trials": 30,
+  "val_start": "2018-05-01",
+  "test_start": "2018-07-01",
+  "feature_cols": [
+    "estimated_delivery_days",
+    "purchase_dow",
+    "purchase_month",
+    "purchase_hour",
+    "is_weekend",
+    "n_items",
+    "n_sellers",
+    "total_price",
+    "total_freight",
+    "freight_ratio",
+    "total_weight_g",
+    "weight_per_item",
+    "total_volume_cm3",
+    "density_g_cm3",
+    "same_state",
+    "haversine_km",
+    "seller_prev_orders",
+    "seller_prev_late_rate"
+  ],
+  "metrics_val": {
+    "pr_auc": 0.183,
+    "f1": 0.2521
+  },
+  "metrics_test": {
+    "pr_auc": 0.1185,
+    "roc_auc": 0.6458,
+    "precision": 0.0932,
+    "recall": 0.2639,
+    "f1": 0.1378
+  }
+}

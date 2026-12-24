@@ -1,0 +1,3 @@
+model,train_pr_auc,val_pr_auc,overfit_gap,val_threshold,val_f1,test_pr_auc,test_roc_auc,test_precision,test_recall,test_f1,test_tn,test_fp,test_fn,test_tp
+lightgbm_tuned,0.2915,0.183,0.1085,0.572,0.2521,0.1185,0.6458,0.0932,0.2639,0.1378,9168,2403,689,247
+hist_gb_tuned,0.2756,0.1821,0.0935,0.5416,0.2554,0.1085,0.6072,0.087,0.2788,0.1327,8833,2738,675,261
